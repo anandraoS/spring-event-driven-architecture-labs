@@ -1,0 +1,88 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: lab
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab
+    ports: ["127.0.0.1:15436:5432"]
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/01-roles.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U lab -d lab"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  axonserver:
+    image: axoniq/axonserver:2024.2.4
+    environment:
+      AXONIQ_AXONSERVER_STANDALONE: "true"
+      JAVA_TOOL_OPTIONS: "-Xmx512m"
+    ports: ["127.0.0.1:8024:8024", "127.0.0.1:8124:8124"]
+    volumes:
+      - axon-data:/axonserver/data
+      - axon-events:/axonserver/events
+      - axon-log:/axonserver/log
+
+  api:
+    build: .
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx192m"
+      LAB_ROLE: api
+      SERVER_PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/lab?currentSchema=api
+      AXON_AXONSERVER_SERVERS: axonserver:8124
+    ports: ["127.0.0.1:20116:8080"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      axonserver:
+        condition: service_started
+
+  domain:
+    build: .
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx192m"
+      LAB_ROLE: domain
+      SERVER_PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/lab?currentSchema=domain
+      AXON_AXONSERVER_SERVERS: axonserver:8124
+    depends_on:
+      postgres:
+        condition: service_healthy
+      axonserver:
+        condition: service_started
+  inventory:
+    build: .
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx192m"
+      LAB_ROLE: inventory
+      SERVER_PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/lab?currentSchema=inventory
+      AXON_AXONSERVER_SERVERS: axonserver:8124
+    depends_on:
+      postgres:
+        condition: service_healthy
+      axonserver:
+        condition: service_started
+  saga:
+    build: .
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx192m"
+      LAB_ROLE: saga
+      SERVER_PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/lab?currentSchema=saga
+      AXON_AXONSERVER_SERVERS: axonserver:8124
+    depends_on:
+      postgres:
+        condition: service_healthy
+      axonserver:
+        condition: service_started
+
+volumes:
+  postgres:
+  axon-data:
+  axon-events:
+  axon-log:
