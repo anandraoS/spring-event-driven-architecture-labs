@@ -1,7 +1,5 @@
-# 04-saga-choreography
+# Saga Choreography
 
-Java 21. Run from this directory with mvn spring-boot:run. Base URL http://localhost:20114.
+Orders, inventory and payment own independent schemas and run as separate services. Inventory reacts to placement and payment rejection. Payment reacts to reservation. The orders service records observed facts for HTTP status.
 
-Start Kafka with docker compose up -d. POST /orders/o1 then GET /orders/o1; expect COMPLETED. POST /orders/fail1 then GET /orders/fail1; expect CANCELLED and reserved=false. Participants react to events without a central coordinator. Single JVM simulation; durable state, duplicate/out-of-order recovery and transactional outbox pending.
-
-Initial educational implementation; build and runtime validation pending.
+Start with [Setup](Setup.md). Explore the [architecture](Architecture.md), [concepts](Concepts.md), [notes](Notes.md), [interview questions](Questions.md), [scenarios](Scenarios.md) and [troubleshooting](Troubleshooting.md). Import [the Postman collection](postman.json) to exercise the API.
