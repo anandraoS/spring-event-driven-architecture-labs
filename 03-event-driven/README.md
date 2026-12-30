@@ -1,7 +1,5 @@
-# 03-event-driven
+# Event-Driven Architecture
 
-Java 21. Run from this directory with mvn spring-boot:run. Base URL http://localhost:20113.
+Orders publish placement events via an outbox. Inventory and notifications subscribe with independent Kafka consumer groups and persist their own effects. Each emits a completion fact. The orders service records those facts in a status read model.
 
-Start Kafka using docker compose up -d. POST /orders/o1 twice; GET /status shows independent consumer groups and in-memory deduplication. POST /delay/5000 then publish multiple orders to demonstrate slow inventory consumption. Stop Kafka to observe producer failure. Consumers run in one JVM; independent deployment, durable idempotency, outbox and DLT remain pending.
-
-Initial educational implementation; build and runtime validation pending.
+Start with [Setup](Setup.md). Explore the [architecture](Architecture.md), [concepts](Concepts.md), [notes](Notes.md), [interview questions](Questions.md), [scenarios](Scenarios.md) and [troubleshooting](Troubleshooting.md). Import [the Postman collection](postman.json) to exercise the API.
