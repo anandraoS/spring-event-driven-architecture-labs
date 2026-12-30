@@ -1,7 +1,5 @@
-# 05-saga-orchestration
+# Saga Orchestration
 
-Java 21. Run from this directory with mvn spring-boot:run. Base URL http://localhost:20115.
+The coordinator stores the workflow step in PostgreSQL and publishes explicit commands. Independent inventory, payment and shipping services perform local transactions and emit results. Each coordinator transition and its next command are committed in the same transaction.
 
-POST /orders/o1 for success. POST /orders/o2?fail=payment to release inventory. POST /orders/o3?fail=shipping to refund payment and release inventory. GET /orders/{id} inspects state. Central coordinator demonstrates reverse compensation; participants are in-process simulations, not independently deployed services. Durable saga state and timeout recovery pending.
-
-Initial educational implementation; build and runtime validation pending.
+Start with [Setup](Setup.md). Explore the [architecture](Architecture.md), [concepts](Concepts.md), [notes](Notes.md), [interview questions](Questions.md), [scenarios](Scenarios.md) and [troubleshooting](Troubleshooting.md). Import [the Postman collection](postman.json) to exercise the API.
