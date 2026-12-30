@@ -1,3 +1,5 @@
+name: axon-lab
+
 services:
   postgres:
     image: postgres:17
@@ -17,7 +19,11 @@ services:
 
   axonserver:
     image: axoniq/axonserver:2024.2.4
+    hostname: axonserver
     environment:
+      AXONIQ_AXONSERVER_NAME: axonserver
+      AXONIQ_AXONSERVER_HOSTNAME: axonserver
+      AXONIQ_AXONSERVER_INTERNAL_HOSTNAME: axonserver
       AXONIQ_AXONSERVER_STANDALONE: "true"
       JAVA_TOOL_OPTIONS: "-Xmx512m"
     ports: ["127.0.0.1:8024:8024", "127.0.0.1:8124:8124"]
