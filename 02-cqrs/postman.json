@@ -1,0 +1,340 @@
+{
+  "info": {
+    "name": "02-cqrs",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://localhost:20112"
+    },
+    {
+      "key": "queryBase",
+      "value": "http://localhost:20212"
+    },
+    {
+      "key": "id",
+      "value": ""
+    },
+    {
+      "key": "secondId",
+      "value": ""
+    },
+    {
+      "key": "thirdId",
+      "value": ""
+    },
+    {
+      "key": "fourthId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health and new IDs",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('id', 'postman-' + pm.variables.replaceIn('{{$guid}}'));",
+              "pm.collectionVariables.set('secondId', 'postman-' + pm.variables.replaceIn('{{$guid}}'));",
+              "pm.collectionVariables.set('thirdId', 'postman-' + pm.variables.replaceIn('{{$guid}}'));",
+              "pm.collectionVariables.set('fourthId', 'postman-' + pm.variables.replaceIn('{{$guid}}'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Query service health",
+      "request": {
+        "method": "GET",
+        "url": "{{queryBase}}/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pause Kafka projection",
+      "request": {
+        "method": "POST",
+        "url": "{{queryBase}}/projection/pause/true"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create order",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/commands/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\":\"{{id}}\",\"product\":\"phone\",\"quantity\":1}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Observe stale read",
+      "request": {
+        "method": "GET",
+        "url": "{{queryBase}}/queries/orders/{{id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Inspect command snapshot",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/internal/orders"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rebuild from writes",
+      "request": {
+        "method": "POST",
+        "url": "{{queryBase}}/projection/rebuild"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Inspect rebuilt document",
+      "request": {
+        "method": "GET",
+        "url": "{{queryBase}}/queries/orders/{{id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Use the original query URL",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/queries/orders/{{id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Resume Kafka projection",
+      "request": {
+        "method": "POST",
+        "url": "{{queryBase}}/projection/pause/false"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create a second order for Kafka delivery",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/commands/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\":\"{{secondId}}\",\"product\":\"charger\",\"quantity\":2}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject duplicate order",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/commands/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\":\"{{id}}\",\"product\":\"phone\",\"quantity\":1}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject zero quantity",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/commands/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"id\":\"{{thirdId}}\",\"product\":\"phone\",\"quantity\":0}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
