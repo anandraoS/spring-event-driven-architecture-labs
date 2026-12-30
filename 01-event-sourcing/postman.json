@@ -1,0 +1,308 @@
+{
+  "info": {
+    "name": "01-event-sourcing",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://localhost:20111"
+    },
+    {
+      "key": "id",
+      "value": ""
+    },
+    {
+      "key": "secondId",
+      "value": ""
+    },
+    {
+      "key": "thirdId",
+      "value": ""
+    },
+    {
+      "key": "fourthId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health and new IDs",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('id', 'postman-' + pm.variables.replaceIn('{{$guid}}'));",
+              "pm.collectionVariables.set('secondId', 'postman-' + pm.variables.replaceIn('{{$guid}}'));",
+              "pm.collectionVariables.set('thirdId', 'postman-' + pm.variables.replaceIn('{{$guid}}'));",
+              "pm.collectionVariables.set('fourthId', 'postman-' + pm.variables.replaceIn('{{$guid}}'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Deposit 100",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/accounts/{{id}}/events",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"expectedVersion\":0,\"amount\":100}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "deposit"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Retry the same deposit",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/accounts/{{id}}/events",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"expectedVersion\":0,\"amount\":100}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "deposit"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reuse key with a different amount",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/accounts/{{id}}/events",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"expectedVersion\":0,\"amount\":105}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "deposit"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Withdraw 40",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/accounts/{{id}}/events",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"expectedVersion\":1,\"amount\":-40}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get replayed balance",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/accounts/{{id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Balance is 60', () => pm.expect(pm.response.json().balance).to.eql(60));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List events",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/accounts/{{id}}/events"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Exactly two events', () => pm.expect(pm.response.json()).to.have.lengthOf(2));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject stale version",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/accounts/{{id}}/events",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"expectedVersion\":0,\"amount\":10}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject overdraft",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/accounts/{{id}}/events",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"expectedVersion\":2,\"amount\":-61}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
