@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS ledger_event(account_id varchar(100) NOT NULL, version bigint NOT NULL, amount numeric(19,2) NOT NULL, PRIMARY KEY(account_id,version));
